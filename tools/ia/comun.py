@@ -23,6 +23,9 @@ ETIQUETAS = {
     'naturaleza': 'a landscape or garden without buildings',
 }
 
+# Según la versión de transformers, get_*_features devuelve el tensor o un objeto con pooler_output
+def tensor(x): return x if isinstance(x, torch.Tensor) else getattr(x, 'pooler_output', None) if getattr(x, 'pooler_output', None) is not None else x[0]
+
 def abre(ruta, lado=None):
     im = ImageOps.exif_transpose(Image.open(ruta)).convert('RGB')
     if lado and max(im.size) > lado: im.thumbnail((lado, lado), Image.LANCZOS)
@@ -43,7 +46,7 @@ class Motor:
             self.sp = AutoProcessor.from_pretrained(SIG); self.sm = AM.from_pretrained(SIG).eval()
             with torch.no_grad():
                 t = self.sp(text=[f'This is a photo of {v}.' for v in ETIQUETAS.values()], padding='max_length', max_length=64, return_tensors='pt')
-                self.te = torch.nn.functional.normalize(self.sm.get_text_features(**t), dim=-1)
+                self.te = torch.nn.functional.normalize(tensor(self.sm.get_text_features(**t)), dim=-1)
 
     @torch.no_grad()
     def huella(self, im):
@@ -57,7 +60,7 @@ class Motor:
     @torch.no_grad()
     def etiquetas(self, im):
         x = self.sp(images=im, return_tensors='pt')
-        f = torch.nn.functional.normalize(self.sm.get_image_features(**x), dim=-1)
+        f = torch.nn.functional.normalize(tensor(self.sm.get_image_features(**x)), dim=-1)
         lg = (f @ self.te.T) * self.sm.logit_scale.exp() + self.sm.logit_bias
         p = torch.sigmoid(lg)[0].numpy()
         return {k: round(float(v), 3) for k, v in zip(ETIQUETAS, p)}
