@@ -48,15 +48,17 @@ export async function video(f, avisa = () => {}) {
     const listo = espera('loadeddata'); v.src = u; await listo;
     let dur = v.duration;
     if (!isFinite(dur)) { const e = espera('seeked'); v.currentTime = 1e7; await e; dur = v.currentTime; }   // grabaciones de pantalla sin duración
-    const n = Math.max(4, Math.min(MAX_F, Math.ceil(dur / 1.5))), sal = []; let ant;
+    // Grabación de la pantalla del móvil (muy alta y estrecha): más fotogramas y más resolución, para que se lean los textos de Instagram
+    const pantalla = v.videoHeight / v.videoWidth > 1.9, lado = pantalla ? 2400 : LADO_V, cal = pantalla ? .85 : .82;
+    const n = Math.max(4, Math.min(pantalla ? 60 : MAX_F, Math.ceil(dur / (pantalla ? 1 : 1.5)))), sal = []; let ant;
     for (let i = 0; i < n; i++) {
       let mejor;
       for (const k of [.3, .7]) {
         const e = espera('seeked'); v.currentTime = Math.min(dur - .02, dur * (i + k) / n); await e;
-        const c = lienzo(v, v.videoWidth, v.videoHeight, LADO_V), g = gris(c), z = nitidez(g);
+        const c = lienzo(v, v.videoWidth, v.videoHeight, lado), g = gris(c), z = nitidez(g);
         if (!mejor || z > mejor.z) mejor = { c, g, z, t: v.currentTime };
       }
-      if (!ant || distinto(ant, mejor.g) > 5) { sal.push({ blob: await jpeg(mejor.c, .82), ext: 'jpg', datos: { segundo: +mejor.t.toFixed(1) } }); ant = mejor.g; }
+      if (!ant || distinto(ant, mejor.g) > 5) { sal.push({ blob: await jpeg(mejor.c, cal), ext: 'jpg', datos: { segundo: +mejor.t.toFixed(1) } }); ant = mejor.g; }
       avisa((i + 1) / n);
     }
     return sal;

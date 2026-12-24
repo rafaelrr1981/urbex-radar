@@ -47,6 +47,7 @@ App web privada de Rafa para encontrar **palacios, mansiones y monasterios prác
   - No dan la etiqueta de lugar, los comentarios, las publicaciones antiguas ni el vídeo (Play no responde).
 - **Iniciar sesión desde el navegador de la nube no funciona** (24-dic-2026): tras enviar usuario y contraseña, Instagram pone un reCAPTCHA de imágenes que no termina nunca (Rafa resolvió más de 50). No reintentarlo: puede marcar la cuenta. Para leer con su sesión, usar su propio Chrome (Claude in Chrome en su portátil), que entra desde su conexión de casa.
 - **Con sesión** (cuenta de Rafa; la escribe él en la ficha de `browser_form_request`, nunca Claude): perfil entero, etiqueta de lugar, comentarios y carruseles. Solo lectura y a ritmo de persona: unas decenas de publicaciones por vez. Un CAPTCHA solo con su permiso en la ficha. Si Instagram bloquea o pide verificar, parar y avisar.
+- **Desde el móvil, la vía completa es la grabación de pantalla** (Rafa no tiene ordenador a mano y Chrome de Android no admite extensiones): graba en la app de Instagram el perfil, el reel o la publicación con su lugar y comentarios, y la comparte con Urbex radar. `medios.js` reconoce la grabación (muy alta y estrecha) y saca un fotograma por segundo, hasta 60, a resolución completa.
 - Los enlaces de Instagram llevan `?igsh=`, `?utm_source=` u otros restos: quitarlos y quedarse con el código.
 - Vía oficial pendiente para perfiles enteros: Business Discovery con cuenta profesional (no da la etiqueta de lugar).
 
