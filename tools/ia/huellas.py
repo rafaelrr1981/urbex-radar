@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from comun import Motor, abre, sha
 
 R = pathlib.Path(sys.argv[1]); IA = R / 'ia'; IA.mkdir(exist_ok=True)
-U = {'sim_min': 0.45, 'sim_alta': 0.80, 'firmes': 40, 'por_foto': 6}
+U = {'sim_min': 0.10, 'sim_alta': 0.70, 'firmes': 25, 'firmes_revisar': 15, 'por_foto': 8}   # medidos con calibra.py el 24-dic-2026
 if (IA / 'umbrales.json').exists(): U.update(json.loads((IA / 'umbrales.json').read_text()))
 carga = lambda n, d: json.loads((IA / n).read_text()) if (IA / n).exists() else d
 
@@ -45,7 +45,7 @@ print(hechos, 'comparaciones punto por punto nuevas;', round(time.time() - t0), 
 mejor = {}
 for i, j in ((i, j) for i in range(len(rutas)) for j in range(i + 1, len(rutas)) if G[i] != G[j]):
     k = '|'.join(sorted([shas[rutas[i]], shas[rutas[j]]])); s = float(S[i, j]); f = pares.get(k, {}).get('firmes', 0)
-    if f < U['firmes'] and s < U['sim_alta']: continue
+    if f < U['firmes_revisar'] and s < U['sim_alta']: continue
     g = tuple(sorted([G[i], G[j]])); b = mejor.setdefault(g, {'firmes': 0, 'sim': 0, 'fotos_firmes': 0, 'foto_a': '', 'foto_b': ''})
     if f >= U['firmes']: b['fotos_firmes'] += 1
     if (f, s) > (b['firmes'], b['sim']): b.update(firmes=f, sim=round(s, 4), foto_a=rutas[i] if G[i] == g[0] else rutas[j], foto_b=rutas[j] if G[i] == g[0] else rutas[i])
