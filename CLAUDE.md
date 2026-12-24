@@ -45,6 +45,7 @@ App web privada de Rafa para encontrar **palacios, mansiones y monasterios prác
   - Perfil: `https://www.instagram.com/<usuario>/embed/` da nombre, seguidores, número de publicaciones y las **6 últimas** con su texto. Al pulsar cada una se abre una pestaña con su dirección `/p/<código>/`.
   - Publicación: `https://www.instagram.com/p/<código>/embed/captioned/` da autor, música, portada, texto, me gusta y número de comentarios. Sirve igual para `/reel/<código>/`.
   - No dan la etiqueta de lugar, los comentarios, las publicaciones antiguas ni el vídeo (Play no responde).
+- **Iniciar sesión desde el navegador de la nube no funciona** (24-dic-2026): tras enviar usuario y contraseña, Instagram pone un reCAPTCHA de imágenes que no termina nunca (Rafa resolvió más de 50). No reintentarlo: puede marcar la cuenta. Para leer con su sesión, usar su propio Chrome (Claude in Chrome en su portátil), que entra desde su conexión de casa.
 - **Con sesión** (cuenta de Rafa; la escribe él en la ficha de `browser_form_request`, nunca Claude): perfil entero, etiqueta de lugar, comentarios y carruseles. Solo lectura y a ritmo de persona: unas decenas de publicaciones por vez. Un CAPTCHA solo con su permiso en la ficha. Si Instagram bloquea o pide verificar, parar y avisar.
 - Los enlaces de Instagram llevan `?igsh=`, `?utm_source=` u otros restos: quitarlos y quedarse con el código.
 - Vía oficial pendiente para perfiles enteros: Business Discovery con cuenta profesional (no da la etiqueta de lugar).
