@@ -8,12 +8,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); from comun import Motor
 
 SAL = pathlib.Path(sys.argv[1]); FOT = SAL / 'fotos'; FOT.mkdir(parents=True, exist_ok=True)
 UA = {'User-Agent': 'UrbexRadarCalibracion/1.0 (https://github.com/rafaelrr1981/urbex-radar; uso personal)'}
-# Salas concretas con fotos de muchas personas. Se usan las que tengan al menos 6 fotos de al menos 3 autores
-SALAS = ['Sala dos Cisnes (Palácio Nacional de Sintra)', 'Sala das Pegas (Palácio Nacional de Sintra)', 'Sala dos Brasões (Palácio Nacional de Sintra)',
-         'Sala do Trono (Palácio Nacional de Queluz)', 'Sala dos Embaixadores (Palácio Nacional de Queluz)', 'Biblioteca Joanina', 'Livraria Lello',
-         'Hall of Mirrors (Versailles)', 'Galerie des Glaces', 'Salon d\'Hercule', 'Real Gabinete Português de Leitura', 'Sala Árabe (Palácio da Bolsa)',
-         'Interior of Palácio da Pena', 'Interior of the Palácio Nacional de Mafra', 'Library of the Palace of Mafra', 'Grand escalier du Palais Garnier']
-POR_SALA = 7
+# Grupos de búsqueda: cada término es un edificio; sus categorías de Commons (salas o partes) son «la misma casa».
+# Mezcla palacios portugueses y franceses con sitios abandonados que han fotografiado muchas personas distintas.
+BUSQUEDAS = ['Palácio Nacional de Sintra', 'Palácio Nacional de Queluz', 'Palácio Nacional de Mafra', 'Biblioteca Joanina', 'Livraria Lello',
+             'Real Gabinete Português de Leitura', 'Palácio da Bolsa', 'Galerie des Glaces', 'Palais Garnier interior', 'Château de Chantilly interior',
+             'Azure swimming pool Pripyat', 'Buzludzha', 'Beelitz-Heilstätten', 'Château de Noisy', 'Hotel Belvedere Furka', 'Grabowsee sanatorium']
+POR_SALA = 6
 
 def api(params):
     u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({**params, 'format': 'json'})
@@ -22,27 +22,36 @@ def api(params):
         except Exception as e: time.sleep(2 + 3 * n); err = e
     raise err
 
-fotos = []
-for sala in SALAS:
-    d = api({'action': 'query', 'generator': 'categorymembers', 'gcmtitle': 'Category:' + sala, 'gcmtype': 'file', 'gcmlimit': 60,
-             'prop': 'imageinfo', 'iiprop': 'url|user|mime', 'iiurlwidth': 1024})
-    pages = [p for p in (d.get('query') or {}).get('pages', {}).values() if p.get('imageinfo') and p['imageinfo'][0].get('mime') == 'image/jpeg']
-    por_autor = {}
-    for p in pages: por_autor.setdefault(p['imageinfo'][0]['user'], []).append(p)
-    if len(pages) < 6 or len(por_autor) < 3: print('sin bastantes fotos:', sala, len(pages), len(por_autor)); continue
-    elegidas = []   # repartidas entre autores
-    for r in itertools.count():
-        for a in list(por_autor):
-            if len(elegidas) < POR_SALA and r < len(por_autor[a]): elegidas.append(por_autor[a][r])
-        if len(elegidas) >= POR_SALA or r > 20: break
-    for i, p in enumerate(elegidas):
-        f = FOT / f"{len(fotos):03d}.jpg"
-        try: f.write_bytes(urllib.request.urlopen(urllib.request.Request(p['imageinfo'][0]['thumburl'], headers=UA), timeout=60).read())
-        except Exception as e: print('no bajó', p['title'], e); continue
-        fotos.append({'ruta': str(f), 'sala': sala, 'autor': p['imageinfo'][0]['user'], 'titulo': p['title']}); time.sleep(.3)
-    print('sala', sala, len(elegidas), 'fotos de', len({p['imageinfo'][0]['user'] for p in elegidas}), 'autores')
+def categorias(termino):
+    d = api({'action': 'query', 'list': 'search', 'srsearch': termino, 'srnamespace': 14, 'srlimit': 12})
+    return [x['title'].split(':', 1)[1] for x in (d.get('query') or {}).get('search', [])]
 
-salas = sorted({f['sala'] for f in fotos}); palacio = lambda s: s.split('(')[-1].rstrip(')') if '(' in s else s
+fotos, usadas = [], set()
+for grupo, termino in enumerate(BUSQUEDAS):
+    salas_g = 0
+    for sala in categorias(termino):
+        if sala in usadas or salas_g >= 3: continue
+        d = api({'action': 'query', 'generator': 'categorymembers', 'gcmtitle': 'Category:' + sala, 'gcmtype': 'file', 'gcmlimit': 60,
+                 'prop': 'imageinfo', 'iiprop': 'url|user|mime', 'iiurlwidth': 1024})
+        pages = [p for p in (d.get('query') or {}).get('pages', {}).values() if p.get('imageinfo') and p['imageinfo'][0].get('mime') == 'image/jpeg']
+        por_autor = {}
+        for p in pages: por_autor.setdefault(p['imageinfo'][0]['user'], []).append(p)
+        if len(pages) < 6 or len(por_autor) < 3: continue
+        usadas.add(sala); salas_g += 1
+        elegidas = []   # repartidas entre autores
+        for r in itertools.count():
+            for a in list(por_autor):
+                if len(elegidas) < POR_SALA and r < len(por_autor[a]): elegidas.append(por_autor[a][r])
+            if len(elegidas) >= POR_SALA or r > 20: break
+        for p in elegidas:
+            f = FOT / f"{len(fotos):03d}.jpg"
+            try: f.write_bytes(urllib.request.urlopen(urllib.request.Request(p['imageinfo'][0]['thumburl'], headers=UA), timeout=60).read())
+            except Exception as e: print('no bajó', p['title'], e); continue
+            fotos.append({'ruta': str(f), 'sala': sala, 'grupo': grupo, 'autor': p['imageinfo'][0]['user'], 'titulo': p['title']}); time.sleep(.3)
+        print('sala', sala, '·', len(elegidas), 'fotos de', len({p['imageinfo'][0]['user'] for p in elegidas}), 'autores')
+    if not salas_g: print('nada útil para', termino)
+
+salas = sorted({f['sala'] for f in fotos})
 print(len(fotos), 'fotos de', len(salas), 'salas'); t0 = time.time()
 m = Motor(etiquetas=False, puntos=True)
 H = np.stack([m.huella(__import__('comun').abre(f['ruta'])) for f in fotos]); print('huellas', round(time.time() - t0), 's')
@@ -60,7 +69,7 @@ random.seed(1); pos, mis, neg = [], [], []
 for i, j in itertools.combinations(range(len(fotos)), 2):
     a, b = fotos[i], fotos[j]
     if a['sala'] == b['sala'] and a['autor'] != b['autor']: pos.append((i, j))
-    elif a['sala'] != b['sala'] and palacio(a['sala']) == palacio(b['sala']): mis.append((i, j))
+    elif a['sala'] != b['sala'] and a['grupo'] == b['grupo']: mis.append((i, j))
     elif a['sala'] != b['sala']: neg.append((i, j))
 pos, mis, neg = random.sample(pos, min(90, len(pos))), random.sample(mis, min(40, len(mis))), random.sample(neg, min(110, len(neg)))
 res = {'positivos': [], 'misma_casa_otra_sala': [], 'negativos': []}

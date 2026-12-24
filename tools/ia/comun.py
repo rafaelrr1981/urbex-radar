@@ -71,5 +71,10 @@ class Motor:
         r = self.lp.post_process_keypoint_matching(out, [[(ia.height, ia.width), (ib.height, ib.width)]], threshold=0.2)[0]
         k0, k1 = r['keypoints0'].numpy().astype(np.float32), r['keypoints1'].numpy().astype(np.float32)
         if len(k0) < 8: return {'pares': int(len(k0)), 'firmes': 0}
-        F, m = cv2.findFundamentalMat(k0, k1, cv2.USAC_MAGSAC, 1.5, 0.999, 10000)
+        m = None
+        for metodo in (cv2.USAC_MAGSAC, cv2.FM_RANSAC):   # sin nada en común, MAGSAC puede fallar: entonces RANSAC, y si no, 0
+            try:
+                F, m = cv2.findFundamentalMat(k0, k1, metodo, 1.5, 0.999, 10000) if metodo == cv2.USAC_MAGSAC else cv2.findFundamentalMat(k0, k1, metodo, 1.5, 0.999)
+                break
+            except cv2.error: m = None
         return {'pares': int(len(k0)), 'firmes': int(m.sum()) if m is not None else 0}
