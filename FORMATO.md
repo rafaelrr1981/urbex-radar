@@ -30,6 +30,8 @@ Cada archivo tiene un solo dueño, para que el móvil y Claude no se pisen.
  "dudas":[""], "envios":[""], "fuentes":[""], "creado":"ISO", "actualizado":"ISO"}
 ```
 
+**Escribe GitHub Actions (IA, `.github/workflows/ia.yml` de urbex-radar-datos, código en `tools/ia`):** `ia/huellas.npz` (caché de huellas DINOv2), `ia/etiquetas.json` {ruta: {sha, interior_lleno, interior_vacio, grafiti, …}} (SigLIP 2), `ia/pares.json` (comparaciones punto por punto hechas, LightGlue), `ia/coincidencias.json` [{grupo_a, grupo_b, veredicto: misma_habitacion|muy_parecida, firmes, sim, foto_a, foto_b, desde}] con grupos `lugar:<id>`, `entrada:<código>` o `envio:<id>`, `ia/umbrales.json` y `ia/calibracion.md`. La ficha de la app enseña las coincidencias de su lugar con las dos fotos.
+
 **Certeza de la ubicación (1 a 100)**, lo que Rafa ve en el índice. Sube solo con pruebas, nunca por intuición:
 - 1–15 «Solo pistas»: país o estilo, nada más.
 - 16–35 «Región»: comentarios, idioma de papeles o paisaje apuntan a una región.

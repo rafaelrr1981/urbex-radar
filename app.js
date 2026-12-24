@@ -23,7 +23,7 @@ const MOT = { si: ['Muchos objetos', 'Arquitectura', 'Muy fotogénico', 'Poco co
 const DEC = { si: ['Aceptado', 'bien'], no: ['Descartado', 'mal'], falta: ['Falta material', 'ambar'] };
 
 let G = null, sinc = false, subiendo = false, aviso = null, vista = 'rev', mapa = null, avance = {};
-const D = { lugares: [], envios: [], respuestas: new Map(), decisiones: new Map(), fuentes: [], cola: [] };
+const D = { lugares: [], envios: [], respuestas: new Map(), decisiones: new Map(), fuentes: [], cola: [], coin: [] };
 const filtro = { ver: 'activos', pais: '', tipo: '', grado: '', orden: 'certeza' };
 
 let tn;
@@ -41,6 +41,8 @@ async function carga() {
   const [l, e, r, d, f] = await Promise.all(['lugares', 'envios', 'respuestas', 'decisiones', 'fuentes'].map(c => G.carpeta(c)));
   D.lugares = l.filter(x => x.id); D.envios = e.filter(x => x.id); D.fuentes = f.filter(x => x.id);
   D.respuestas = new Map(r.map(x => [x.envio, x])); D.decisiones = new Map(d.map(x => [x.lugar, x]));
+  // Lo que la IA cree que es la misma casa (ia/coincidencias.json, lo escribe GitHub Actions)
+  try { D.coin = G.arbol.has('ia/coincidencias.json') ? JSON.parse(await (await G.blob('ia/coincidencias.json')).text()) : []; } catch { D.coin = []; }
 }
 async function sincroniza() {
   if (!G || sinc) return;
@@ -209,6 +211,9 @@ function dibujaMapa() {
   if (!con.length) pag.insertAdjacentHTML('beforeend', '<p class="avi sobre">Aún no hay lugares con zona conocida.</p>');
 }
 
+// Coincidencias de la IA para un lugar: con qué otra casa, publicación o envío, y las dos fotos que se parecen
+const grupoNom = g => { const [t, id] = g.split(':'); if (t === 'lugar') { const o = porId(id); return o ? `<button class="b" data-ficha="${esc(o.id)}">${esc(o.nombre)}</button>` : esc(id); } if (t === 'entrada') return enlace(`https://www.instagram.com/p/${id}/`, 'Publicación ' + id); return 'Tu envío del ' + esc(fecha(id.slice(0, 10))); };
+const coinDe = l => { const g = 'lugar:' + l.id, cs = D.coin.filter(c => c.grupo_a === g || c.grupo_b === g); return cs.length ? cs.map(c => { const yo = c.grupo_a === g, otro = yo ? c.grupo_b : c.grupo_a, fa = yo ? c.foto_a : c.foto_b, fb = yo ? c.foto_b : c.foto_a; return `<div class="coin"><p><span class="est ${c.veredicto === 'misma_habitacion' ? 'bien' : 'ambar'}">${c.veredicto === 'misma_habitacion' ? `Misma habitación · ${c.firmes} puntos que coinciden` : 'Muy parecida, por revisar'}</span><br>${grupoNom(otro)}</p><div class="dos"><img data-f="${esc(fa)}" alt="Foto de esta casa"><img data-f="${esc(fb)}" alt="Foto que se le parece"></div></div>`; }).join('') : ''; };
 // La carpeta del lugar: lugares/<id>/ si su ficha vive ahí
 const carpeta = l => [...(G?.arbol?.keys() || [])].some(r => r === `lugares/${l.id}/ficha.json`) ? `lugares/${l.id}` : '';
 function abreFicha(id) {
@@ -220,6 +225,8 @@ function abreFicha(id) {
     sec('Interior', li((l.interior || []).map(x => `<b>${esc(x.estancia)}</b>: ${esc((x.objetos || []).join(', '))}`))) +
     sec('Daños', li((l.danos || []).map(x => `${esc(x.tipo)}${x.nivel ? ': ' + esc(x.nivel) : ''}${ref(x.prueba)}`)) || '<p>No se ven daños en las pruebas guardadas.</p>') +
     sec('Ubicación', `<p>${UBI[u.nivel] || UBI.desconocida}${u.nivel !== 'confirmada' && u.radio_km ? `, en unos ${esc(u.radio_km)} km alrededor` : ''}</p>` + li((u.pistas || []).map(x => `<span class="${x.a_favor === false ? 'mal' : 'bien'}">${x.a_favor === false ? 'En contra' : 'A favor'}</span> ${esc(x.texto)}${ref(x.prueba)}`)) + (u.nivel === 'confirmada' && Number.isFinite(u.lat) ? `<p>${enlace(`https://www.openstreetmap.org/?mlat=${u.lat}&mlon=${u.lon}#map=16/${u.lat}/${u.lon}`, 'Abrir en OpenStreetMap')}</p>` : '')) +
+    sec('Publicada por', (() => { const a = [...new Set(pr.map(x => x.autor).filter(Boolean))]; return a.length ? `<p>${esc(a.join(', '))} <small>(${a.length === 1 ? '1 persona' : a.length + ' personas distintas'})</small></p>` : ''; })()) +
+    sec('La IA cree que es la misma casa', coinDe(l)) +
     sec('Posibles ubicaciones', li((u.posibles || []).map(x => `${Number.isFinite(+x.certeza) ? `<b>${Math.round(x.certeza)} %</b> ` : ''}${esc(x.texto)}${x.enlace ? ` <small>${enlace(x.enlace, 'ver')}</small>` : ''}${ref(x.prueba)}`))) +
     sec('Textos encontrados', li((l.textos || []).map(x => `«${esc(x.texto)}»${x.donde ? ` <small>${esc(x.donde)}</small>` : ''}${ref(x.prueba)}`))) +
     sec(`Capturas (${(l.fotos || []).length})`, (l.fotos || []).length ? `<div class="capt">${l.fotos.map(x => `<figure><img data-f="${esc(x.archivo)}" alt="${esc(x.pie || '')}" loading="lazy">${x.pie || x.tipo ? `<figcaption>${esc([x.tipo, x.pie].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`).join('')}</div>` : '') +
