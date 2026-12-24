@@ -8,19 +8,23 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const enlace = (u, t) => web(u) ? `<a href="${esc(web(u))}" target="_blank" rel="noopener noreferrer">${esc(t || u)}</a>` : esc(t || u);
 const fecha = f => { if (!f) return ''; const s = String(f), d = new Date(s.length <= 10 ? s.padEnd(10, '-01').slice(0, 10) + 'T12:00' : s); return isNaN(d) ? s : d.toLocaleDateString('es', s.length <= 4 ? { year: 'numeric' } : s.length <= 7 ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
-const I = { rev: '<path d="M4 5h16v11H4zM8 20h8"/><path d="m9 10.500 2.200 2.200L15.500 8.500"/>', buz: '<path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/>', cat: '<path d="M4 20V9l8-5 8 5v11zM9.500 20v-6h5v6"/>', map: '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/>', fue: '<path d="M5 12a7 7 0 0 1 7-7M5 12a7 7 0 0 0 7 7M12 9a3 3 0 1 0 3 3"/><path d="M12 12l7-7"/>', act: '<path d="M20 11a8 8 0 1 0-1 5M20 5v6h-6"/>', aj: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', cam: '<path d="M4 8h4l1.500-2.500h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.300"/>' };
+const I = { rev: '<path d="M4 5h16v11H4zM8 20h8"/><path d="m9 10.500 2.200 2.200L15.500 8.500"/>', buz: '<path d="M4 13l2.500-8h11L20 13v6H4zM4 13h5l1 2.500h4l1-2.500h5"/>', cat: '<path d="M4 20V9l8-5 8 5v11zM9.500 20v-6h5v6"/>', map: '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/>', fue: '<path d="M5 12a7 7 0 0 1 7-7M5 12a7 7 0 0 0 7 7M12 9a3 3 0 1 0 3 3"/><path d="M12 12l7-7"/>', act: '<path d="M20 11a8 8 0 1 0-1 5M20 5v6h-6"/>', aj: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', cam: '<path d="M4 8h4l1.500-2.500h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.300"/>', ind: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1.500M4 12h1.500M4 18h1.500"/>' };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 
 const PAIS = { FR: 'Francia', PT: 'Portugal' }, TIPO = { palacio: 'Palacio', mansion: 'Mansión', monasterio: 'Monasterio' };
 const GRADO = { intacto: ['Intacto', 'bien'], casi: ['Casi intacto', 'bien'], dudoso: ['Dudoso', 'ambar'], vaciado: ['Vaciado', 'mal'], descartado: ['Descartado', 'mal'] };
 const UBI = { confirmada: 'Confirmada', probable: 'Probable', zona: 'Solo la zona', desconocida: 'Desconocida' };
+// Certeza de la ubicación, de 1 a 100 (escala en FORMATO.md)
+const certeza = l => { const c = Math.round(+l.ubicacion?.certeza); return c >= 1 && c <= 100 ? c : null; };
+const CERT = c => c >= 86 ? ['bien', 'Confirmada'] : c >= 61 ? ['bien', 'Edificio probable'] : c >= 36 ? ['ambar', 'Zona o pocos candidatos'] : c >= 16 ? ['ambar', 'Región'] : ['mal', 'Solo pistas'];
+const pct = (l, grande) => { const c = certeza(l); return c == null ? `<span class="pct sin">Sin %</span>` : `<span class="pct ${CERT(c)[0]}${grande ? ' g' : ''}" style="--p:${c}%" title="${CERT(c)[1]}"><b>${c} %</b></span>`; };
 const RESP = { analizando: ['Analizando', 'ambar'], falta: ['Falta material', 'ambar'], listo: ['Listo', 'bien'], repetido: ['Sumado a su ficha', 'bien'], descartado: ['Descartado', 'mal'] };
 const MOT = { si: ['Muchos objetos', 'Arquitectura', 'Muy fotogénico', 'Poco conocido', 'Me encanta todo'], no: ['Grafitis o destrozos', 'Está vacío', 'No es mi estilo', 'Demasiado conocido', 'Está habitado'], falta: ['Más fotos del interior', 'Fotos recientes', 'Dónde está', 'Otra fuente'] };
 const DEC = { si: ['Aceptado', 'bien'], no: ['Descartado', 'mal'], falta: ['Falta material', 'ambar'] };
 
 let G = null, sinc = false, subiendo = false, aviso = null, vista = 'rev', mapa = null, avance = {};
 const D = { lugares: [], envios: [], respuestas: new Map(), decisiones: new Map(), fuentes: [], cola: [] };
-const filtro = { ver: 'si', pais: '', tipo: '', grado: '', orden: 'prueba' };
+const filtro = { ver: 'activos', pais: '', tipo: '', grado: '', orden: 'certeza' };
 
 let tn;
 function nota(t) { const n = $('#nota'); n.innerHTML = `<span>${esc(t)}</span>`; try { n.hidePopover(); n.showPopover(); } catch {} clearTimeout(tn); tn = setTimeout(() => { try { n.hidePopover(); } catch {} }, 3600); }
@@ -113,13 +117,13 @@ const fotos = l => { const f = l.fotos || []; return `<div class="marca">${f.len
 /* ---------- pantallas ---------- */
 const cab = (t, mas = '') => `<header class="cab"><h1>${t}</h1>${mas}<button class="ic${sinc ? ' gira' : ''}" data-a="act" aria-label="Actualizar">${ico('act')}</button><button class="ic" data-a="ajustes" aria-label="Ajustes">${ico('aj')}</button></header>${aviso ? `<p class="avi mal">${esc(aviso)}</p>` : ''}`;
 const donde = l => [l.zona, PAIS[l.pais]].filter(Boolean).join(', ');
-const dat = l => `<dl class="datos"><dt>Interior</dt><dd class="${GRADO[l.grado]?.[1] || ''}">${GRADO[l.grado]?.[0] || 'Sin valorar'}</dd><dt>Ubicación</dt><dd>${UBI[l.ubicacion?.nivel] || UBI.desconocida}</dd><dt>Última prueba</dt><dd>${esc(fecha(l.vigencia?.fecha)) || 'Sin fecha'}</dd>${l.vigencia?.estado ? `<dt>Hoy</dt><dd>${esc(l.vigencia.estado)}</dd>` : ''}</dl>`;
+const dat = l => `<dl class="datos"><dt>Ubicación</dt><dd>${certeza(l) == null ? 'Sin porcentaje' : `<span class="${CERT(certeza(l))[0]}">${certeza(l)} %</span> · ${CERT(certeza(l))[1]}`}</dd><dt>Interior</dt><dd class="${GRADO[l.grado]?.[1] || ''}">${GRADO[l.grado]?.[0] || 'Sin valorar'}</dd><dt>Última prueba</dt><dd>${esc(fecha(l.vigencia?.fecha)) || 'Sin fecha'}</dd>${l.vigencia?.estado ? `<dt>Hoy</dt><dd>${esc(l.vigencia.estado)}</dd>` : ''}</dl>`;
 
 const V = {
   rev() {
     const p = D.lugares.filter(pendiente).sort((a, b) => String(a.creado || '').localeCompare(String(b.creado || ''))), l = p[0];
     if (!l) return cab('Por revisar') + `<div class="vacio"><h2 style="margin:0">Nada que revisar</h2><p>Manda enlaces, fotos o vídeos al buzón. Los lugares que pasen el filtro aparecen aquí para que decidas.</p><button class="b p" data-v="buz">Enviar material</button></div>`;
-    return `${aviso ? `<p class="avi mal" style="margin:12px">${esc(aviso)}</p>` : ''}${fotos(l)}<div class="cuerpo"><small>${p.length === 1 ? 'Queda 1' : 'Quedan ' + p.length} · ${esc(TIPO[l.tipo] || '')} · ${esc(donde(l))}</small><h1>${esc(l.nombre)}</h1>${dat(l)}<p>${esc(l.resumen)}</p>${l.dudas?.length ? `<h2>Dudas</h2><ul class="l">${l.dudas.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}<p style="margin-top:16px"><button class="b w" data-ficha="${esc(l.id)}">Ver ficha y pruebas</button></p></div>
+    return `${aviso ? `<p class="avi mal" style="margin:12px">${esc(aviso)}</p>` : ''}${fotos(l)}<div class="cuerpo"><small>${p.length === 1 ? 'Queda 1' : 'Quedan ' + p.length} · ${esc(TIPO[l.tipo] || '')} · ${esc(donde(l))}</small><h1>${esc(l.nombre)}</h1>${pct(l, 1)}${dat(l)}<p>${esc(l.resumen)}</p>${l.dudas?.length ? `<h2>Dudas</h2><ul class="l">${l.dudas.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}<p style="margin-top:16px"><button class="b w" data-ficha="${esc(l.id)}">Ver ficha y pruebas</button></p></div>
     <div class="juicio"><div><button class="b" data-j="no" data-l="${esc(l.id)}">No</button><button class="b" data-j="falta" data-l="${esc(l.id)}">Falta material</button><button class="b p" data-j="si" data-l="${esc(l.id)}">Sí</button></div></div>`;
   },
   buz() {
@@ -128,11 +132,12 @@ const V = {
     return cab('Buzón') + `<form id="enviar" class="pila"><input class="campo" name="enlace" inputmode="url" autocomplete="off" placeholder="Pega un enlace o un perfil" aria-label="Enlace o perfil"><div class="dos"><button type="button" class="b" data-a="elige">${ico('cam')}Fotos o vídeos</button><button class="b p">Enviar</button></div><input type="file" id="arch" accept="image/*,video/*" multiple hidden></form><h2>Tus envíos</h2>${cola + env || '<p class="tenue">Aún no has enviado nada. También puedes usar «Compartir» desde Instagram, la galería o el navegador y elegir Urbex radar.</p>'}`;
   },
   cat() {
-    const v = filtro.ver, l = D.lugares.filter(x => (v === 'todo' || (v === 'pend' ? pendiente(x) : estadoDe(x) === v)) && (!filtro.pais || x.pais === filtro.pais) && (!filtro.tipo || x.tipo === filtro.tipo) && (!filtro.grado || x.grado === filtro.grado));
-    l.sort(filtro.orden === 'nombre' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es') : (a, b) => String(b.vigencia?.fecha || '').localeCompare(String(a.vigencia?.fecha || '')));
-    const s = (k, n, o) => `<select data-fi="${k}" aria-label="${n}" class="${filtro[k] && !(k === 'ver' && v === 'si') && k !== 'orden' ? 'on' : ''}">${o.map(([a, b]) => `<option value="${a}"${filtro[k] === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
-    return cab('Catálogo') + `<div class="filt">${s('ver', 'Decisión', [['si', 'Aceptados'], ['pend', 'Por revisar'], ['falta', 'Falta material'], ['no', 'Descartados'], ['todo', 'Todos']])}${s('pais', 'País', [['', 'Los dos países'], ...Object.entries(PAIS)])}${s('tipo', 'Tipo', [['', 'Todos los tipos'], ...Object.entries(TIPO)])}${s('grado', 'Interior', [['', 'Cualquier interior'], ...Object.entries(GRADO).map(([a, b]) => [a, b[0]])])}${s('orden', 'Orden', [['prueba', 'Prueba más reciente'], ['nombre', 'Por nombre']])}</div>` +
-      (l.length ? `<div class="reja">${l.map(x => `<button data-ficha="${esc(x.id)}"><div class="im">${x.fotos?.[0] ? `<img data-f="${esc(x.fotos[0].archivo)}" alt="">` : 'Sin fotos'}</div><strong>${esc(x.nombre)}</strong><small>${esc(donde(x))}</small><br><span class="est ${GRADO[x.grado]?.[1] || ''}">${GRADO[x.grado]?.[0] || ''}</span></button>`).join('')}</div>` : `<p class="tenue">${D.lugares.length ? 'Ningún lugar con estos filtros.' : 'Aquí quedarán los lugares que aceptes.'}</p>`);
+    const v = filtro.ver, l = D.lugares.filter(x => (v === 'todo' || (v === 'activos' ? estadoDe(x) !== 'no' : v === 'pend' ? pendiente(x) : estadoDe(x) === v)) && (!filtro.pais || x.pais === filtro.pais) && (!filtro.tipo || x.tipo === filtro.tipo) && (!filtro.grado || x.grado === filtro.grado));
+    const porFecha = (a, b) => String(b.vigencia?.fecha || '').localeCompare(String(a.vigencia?.fecha || ''));
+    l.sort(filtro.orden === 'nombre' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es') : filtro.orden === 'prueba' ? porFecha : (a, b) => (certeza(b) ?? 0) - (certeza(a) ?? 0) || porFecha(a, b));
+    const s = (k, n, o) => `<select data-fi="${k}" aria-label="${n}" class="${filtro[k] && !(k === 'ver' && v === 'activos') && k !== 'orden' ? 'on' : ''}">${o.map(([a, b]) => `<option value="${a}"${filtro[k] === a ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+    return cab('Índice') + `<div class="filt">${s('ver', 'Decisión', [['activos', 'Investigando'], ['si', 'Aceptados'], ['pend', 'Por revisar'], ['falta', 'Falta material'], ['no', 'Descartados'], ['todo', 'Todos']])}${s('pais', 'País', [['', 'Los dos países'], ...Object.entries(PAIS)])}${s('tipo', 'Tipo', [['', 'Todos los tipos'], ...Object.entries(TIPO)])}${s('grado', 'Interior', [['', 'Cualquier interior'], ...Object.entries(GRADO).map(([a, b]) => [a, b[0]])])}${s('orden', 'Orden', [['certeza', 'Más seguros primero'], ['prueba', 'Prueba más reciente'], ['nombre', 'Por nombre']])}</div>` +
+      (l.length ? `<div class="reja">${l.map(x => `<button data-ficha="${esc(x.id)}"><div class="im">${x.fotos?.[0] ? `<img data-f="${esc(x.fotos[0].archivo)}" alt="">` : 'Sin fotos'}${pct(x)}</div><strong>${esc(x.nombre)}</strong><small>${esc(donde(x))}${x.fotos?.length ? ` · ${x.fotos.length} ${x.fotos.length === 1 ? 'captura' : 'capturas'}` : ''}</small><br><span class="est ${GRADO[x.grado]?.[1] || ''}">${GRADO[x.grado]?.[0] || ''}</span>${decide(x) ? ` <span class="est ${DEC[decide(x).decision]?.[1]}">· ${DEC[decide(x).decision]?.[0]}</span>` : ''}</button>`).join('')}</div>` : `<p class="tenue">${D.lugares.length ? 'Ningún lugar con estos filtros.' : 'Aquí aparecerá cada lugar que se investigue, con su carpeta y su porcentaje.'}</p>`);
   },
   map: () => `<div id="mapa"></div>`,
   fue() {
@@ -148,7 +153,7 @@ function pinta() {
   const f = document.activeElement, escribe = pag.contains(f) && /INPUT|TEXTAREA/.test(f.tagName) ? [f.name, f.value, f.selectionStart] : null;   // no se borra lo que estás escribiendo
   const pe = D.lugares.filter(pendiente).length;
   nav.hidden = false;
-  nav.innerHTML = [['rev', 'Revisar', pe], ['buz', 'Buzón', D.cola.length], ['cat', 'Catálogo'], ['map', 'Mapa'], ['fue', 'Fuentes']].map(([v, t, n]) => `<button data-v="${v}"${v === vista ? ' aria-current="page"' : ''}>${ico(v)}${t}${n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</button>`).join('');
+  nav.innerHTML = [['rev', 'Revisar', pe], ['buz', 'Buzón', D.cola.length], ['cat', 'Índice', 0, 'ind'], ['map', 'Mapa'], ['fue', 'Fuentes']].map(([v, t, n, ic]) => `<button data-v="${v}"${v === vista ? ' aria-current="page"' : ''}>${ico(ic || v)}${t}${n ? `<b aria-label="${n} pendientes">${n}</b>` : ''}</button>`).join('');
   pag.classList.toggle('rev', vista === 'rev' && pe > 0);
   const h = V[vista]();
   if (h === puesto && vista !== 'map' && pag.childElementCount) { Object.keys(avance).forEach(pintaAvance); return; }   // nada nuevo: la foto que miras no se mueve
@@ -171,7 +176,7 @@ function dibujaMapa() {
     const u = l.ubicacion, p = [u.lat, u.lon], c = decide(l)?.decision === 'si' ? '#e39a7c' : '#e0bd72', km = u.nivel === 'confirmada' ? 1 : u.radio_km || 10; pts.push(L.latLng(p).toBounds(km * 2000));
     // Lo que no está confirmado se dibuja como un área: un punto daría una precisión que no hay
     const m = u.nivel === 'confirmada' ? L.circleMarker(p, { radius: 9, color: '#1d1712', weight: 2, fillColor: c, fillOpacity: 1 }) : L.circle(p, { radius: km * 1000, color: c, weight: 2, dashArray: '5 6', fillOpacity: .18 });
-    const n = document.createElement('div'); n.innerHTML = `<strong>${esc(l.nombre)}</strong><br><small>${esc(UBI[u.nivel] || '')}</small><br><button class="b" data-ficha="${esc(l.id)}" style="margin-top:8px">Ver ficha</button>`;
+    const n = document.createElement('div'); n.innerHTML = `<strong>${esc(l.nombre)}</strong><br><small>${esc(UBI[u.nivel] || '')}${certeza(l) != null ? ' · ' + certeza(l) + ' %' : ''}</small><br><button class="b" data-ficha="${esc(l.id)}" style="margin-top:8px">Ver ficha</button>`;
     m.bindPopup(n).addTo(mapa);
   }
   if (vistaMapa) mapa.setView(...vistaMapa); else if (pts.length) mapa.fitBounds(pts.reduce((a, b) => a.extend(b), L.latLngBounds(pts[0].getSouthWest(), pts[0].getNorthEast())), { padding: [30, 30], maxZoom: 13 }); else mapa.setView([44, -1.5], 5);
@@ -179,17 +184,23 @@ function dibujaMapa() {
   if (!con.length) pag.insertAdjacentHTML('beforeend', '<p class="avi sobre">Aún no hay lugares con zona conocida.</p>');
 }
 
+// La carpeta del lugar: lugares/<id>/ si su ficha vive ahí
+const carpeta = l => [...(G?.arbol?.keys() || [])].some(r => r === `lugares/${l.id}/ficha.json`) ? `lugares/${l.id}` : '';
 function abreFicha(id) {
   const l = porId(id); if (!l) return;
   const d = decide(l), u = l.ubicacion || {}, pr = l.pruebas || [], sec = (t, h) => h ? `<h2>${t}</h2>${h}` : '', li = a => a?.length ? `<ul class="l">${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
   const ref = n => { const p = pr.find(x => x.id === n); return p ? ` <small>${p.url ? enlace(p.url, 'ver prueba') : esc(p.titulo)}</small>` : ''; };
-  ficha.innerHTML = `<button class="ic x" data-a="cierra" aria-label="Cerrar">${ico('x')}</button>${fotos(l)}<div class="cuerpo"><small>${esc(TIPO[l.tipo] || '')} · ${esc(donde(l))}</small><h1>${esc(l.nombre)}</h1>${l.alias?.length ? `<small>También: ${esc(l.alias.join(', '))}</small>` : ''}${dat(l)}<p>${esc(l.resumen)}</p>` +
+  ficha.innerHTML = `<button class="ic x" data-a="cierra" aria-label="Cerrar">${ico('x')}</button>${fotos(l)}<div class="cuerpo"><small>${esc(TIPO[l.tipo] || '')} · ${esc(donde(l))}</small><h1>${esc(l.nombre)}</h1>${l.alias?.length ? `<small>También: ${esc(l.alias.join(', '))}</small>` : ''}${pct(l, 1)}${dat(l)}<p>${esc(l.resumen)}</p>` +
     sec('Tu decisión', `<p>${d ? `<span class="est ${DEC[d.decision]?.[1]}">${DEC[d.decision]?.[0]}</span> ${esc([d.motivo, d.nota].filter(Boolean).join('. '))}` : 'Sin decidir'}</p><div class="dos" style="grid-template-columns:repeat(3,1fr);margin-top:10px">${[['no', 'No'], ['falta', 'Falta'], ['si', 'Sí']].map(([k, t]) => `<button class="b${d?.decision === k ? ' p' : ''}" data-j="${k}" data-l="${esc(l.id)}">${t}</button>`).join('')}</div>`) +
     sec('Interior', li((l.interior || []).map(x => `<b>${esc(x.estancia)}</b>: ${esc((x.objetos || []).join(', '))}`))) +
     sec('Daños', li((l.danos || []).map(x => `${esc(x.tipo)}${x.nivel ? ': ' + esc(x.nivel) : ''}${ref(x.prueba)}`)) || '<p>No se ven daños en las pruebas guardadas.</p>') +
     sec('Ubicación', `<p>${UBI[u.nivel] || UBI.desconocida}${u.nivel !== 'confirmada' && u.radio_km ? `, en unos ${esc(u.radio_km)} km alrededor` : ''}</p>` + li((u.pistas || []).map(x => `<span class="${x.a_favor === false ? 'mal' : 'bien'}">${x.a_favor === false ? 'En contra' : 'A favor'}</span> ${esc(x.texto)}${ref(x.prueba)}`)) + (u.nivel === 'confirmada' && Number.isFinite(u.lat) ? `<p>${enlace(`https://www.openstreetmap.org/?mlat=${u.lat}&mlon=${u.lon}#map=16/${u.lat}/${u.lon}`, 'Abrir en OpenStreetMap')}</p>` : '')) +
+    sec('Posibles ubicaciones', li((u.posibles || []).map(x => `${Number.isFinite(+x.certeza) ? `<b>${Math.round(x.certeza)} %</b> ` : ''}${esc(x.texto)}${x.enlace ? ` <small>${enlace(x.enlace, 'ver')}</small>` : ''}${ref(x.prueba)}`))) +
+    sec('Textos encontrados', li((l.textos || []).map(x => `«${esc(x.texto)}»${x.donde ? ` <small>${esc(x.donde)}</small>` : ''}${ref(x.prueba)}`))) +
+    sec(`Capturas (${(l.fotos || []).length})`, (l.fotos || []).length ? `<div class="capt">${l.fotos.map(x => `<figure><img data-f="${esc(x.archivo)}" alt="${esc(x.pie || '')}" loading="lazy">${x.pie || x.tipo ? `<figcaption>${esc([x.tipo, x.pie].filter(Boolean).join(' · '))}</figcaption>` : ''}</figure>`).join('')}</div>` : '') +
     sec('Historia', l.historia ? `<p>${esc(l.historia)}</p>` : '') + sec('Propiedad y permiso', l.propiedad ? `<p>${esc(l.propiedad.texto)}</p>${l.propiedad.contacto ? `<p>${esc(l.propiedad.contacto)}</p>` : ''}` : '<p class="tenue">Propietario sin averiguar.</p>') + sec('Dudas', li((l.dudas || []).map(esc))) +
-    sec('Pruebas', li(pr.map(x => `${x.url ? enlace(x.url, x.titulo || x.url) : esc(x.titulo)}<br><small>${esc([x.autor, fecha(x.fecha)].filter(Boolean).join(' · '))}</small>`))) + `</div>`;
+    sec('Pruebas y enlaces', li(pr.map(x => `${x.url ? enlace(x.url, x.titulo || x.url) : esc(x.titulo)}<br><small>${esc([x.autor, fecha(x.fecha)].filter(Boolean).join(' · '))}</small>`))) +
+    (carpeta(l) ? `<p style="margin-top:18px">${enlace(`https://github.com/${G.nombre}/tree/${encodeURIComponent(G.rama)}/${carpeta(l)}`, 'Abrir la carpeta en GitHub')}</p>` : '') + `</div>`;
   if (!ficha.open) ficha.showModal(); ficha.scrollTop = 0; mira(ficha);
 }
 

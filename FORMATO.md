@@ -12,16 +12,30 @@ Cada archivo tiene un solo dueño, para que el móvil y Claude no se pisen.
 
 **Escribe la app:** `envios/<id>.json` {id, creado, tipo: enlace|perfil|fotos|video, enlace, texto, nota, archivos: [{archivo, fecha?, gps?, segundo?}]} · `material/<id>/NN.jpg` · `decisiones/<lugar>.json` {lugar, decision: si|no|falta, motivo, nota, fecha} · `fuentes/<id>.json` {id, nombre, enlace, activa, creado}
 
-**Escribe Claude:** `respuestas/<envio>.json` {envio, estado: analizando|falta|listo|repetido|descartado, texto, lugar?} · `lugares/<id>.json`:
+**Escribe Claude:** `respuestas/<envio>.json` {envio, estado: analizando|falta|listo|repetido|descartado, texto, lugar?} · **una carpeta por lugar sospechoso, `lugares/<id>/`**, con `ficha.json`, sus capturas `NN.jpg` y un `README.md` legible (lo crea `tools/indice.py`, que también escribe el índice `lugares/README.md`, ordenado por certeza). La app sigue leyendo las fichas antiguas `lugares/<id>.json`.
+
+`lugares/<id>/ficha.json`:
 
 ```json
 {"id":"", "nombre":"", "alias":[], "pais":"FR|PT", "tipo":"palacio|mansion|monasterio", "zona":"", "resumen":"",
  "grado":"intacto|casi|dudoso|vaciado|descartado", "interior":[{"estancia":"","objetos":[""]}],
  "danos":[{"tipo":"","nivel":"","prueba":"p1"}],
- "ubicacion":{"nivel":"confirmada|probable|zona|desconocida","lat":0,"lon":0,"radio_km":10,"pistas":[{"a_favor":true,"texto":"","prueba":"p1"}]},
+ "ubicacion":{"nivel":"confirmada|probable|zona|desconocida","certeza":1,"lat":0,"lon":0,"radio_km":10,
+   "pistas":[{"a_favor":true,"texto":"","prueba":"p1"}],
+   "posibles":[{"texto":"Quinta X, Ponte de Lima","certeza":40,"enlace":"","prueba":"p2"}]},
+ "textos":[{"texto":"cita corta del pie, un comentario o un cartel","donde":"comentario del reel","prueba":"p1"}],
  "vigencia":{"fecha":"AAAA-MM-DD","estado":""}, "historia":"", "propiedad":{"texto":"","contacto":""},
- "pruebas":[{"id":"p1","url":"","titulo":"","autor":"","fecha":""}], "fotos":[{"archivo":"material/…/01.jpg","pie":""}],
+ "pruebas":[{"id":"p1","url":"","titulo":"","autor":"","fecha":""}],
+ "fotos":[{"archivo":"lugares/<id>/01.jpg","tipo":"exterior|interior|detalle|texto|mapa","pie":""}],
  "dudas":[""], "envios":[""], "fuentes":[""], "creado":"ISO", "actualizado":"ISO"}
 ```
 
-Reglas: cada afirmación enlaza a una prueba; lo que no se sabe se deja como duda. `actualizado` cambia al añadir material: así vuelve a «Por revisar» lo que estaba en «Falta material». No se guardan formas de entrar ni puntos débiles; sí el propietario o contacto público para pedir permiso.
+**Certeza de la ubicación (1 a 100)**, lo que Rafa ve en el índice. Sube solo con pruebas, nunca por intuición:
+- 1–15 «Solo pistas»: país o estilo, nada más.
+- 16–35 «Región»: comentarios, idioma de papeles o paisaje apuntan a una región.
+- 36–60 «Zona o pocos candidatos»: zona concreta o lista corta de edificios posibles.
+- 61–85 «Edificio probable»: un edificio concreto con una prueba fuerte (nombre en un texto, coincidencia clara con fotos de otra fuente, ficha de patrimonio).
+- 86–100 «Confirmada»: dos pruebas independientes (dos webs que se copian cuentan como una); 96 o más, además comprobado en vista aérea o fachada.
+`nivel` se deduce de la certeza: desconocida ≤15, zona 16–60, probable 61–85, confirmada ≥86.
+
+Reglas: cada afirmación enlaza a una prueba; lo que no se sabe se deja como duda. Las citas de `textos` son cortas (una frase). `actualizado` cambia al añadir material: así vuelve a «Por revisar» lo que estaba en «Falta material». No se guardan formas de entrar ni puntos débiles; sí el propietario o contacto público para pedir permiso.

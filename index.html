@@ -80,6 +80,14 @@ dialog .x{position:sticky;top:calc(8px + env(safe-area-inset-top));margin:8px 8p
 ol.pasos{margin:18px 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:18px}ol.pasos li{counter-increment:p;padding-left:36px;position:relative}ol.pasos li::before{content:counter(p);position:absolute;left:0;top:-3px;font-size:22px;font-weight:700;color:var(--teja)}ol.pasos .b{margin-top:9px}
 #nota{position:fixed;inset:auto 16px calc(var(--pie) + 84px);height:auto;z-index:50;display:flex;justify-content:center;pointer-events:none;border:0;background:none;padding:0;margin:0 auto;width:auto;color:inherit;overflow:visible}#nota span{background:var(--cal);color:var(--tinta);border-radius:8px;padding:10px 16px;font-weight:560;max-width:480px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+.pct{position:absolute;left:6px;bottom:6px;background:rgba(16,32,29,.86);border-radius:12px;padding:3px 8px 4px;font-size:13px;line-height:1;color:var(--polvo);box-shadow:inset 0 -3px 0 0 var(--raya)}
+.pct b{font-weight:700}.pct.bien{color:var(--bien)}.pct.ambar{color:var(--ambar)}.pct.mal{color:var(--mal)}
+.pct:not(.sin){background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-size:var(--p) 3px;background-position:0 100%}
+.pct.g{position:static;display:inline-block;font-size:17px;padding:6px 12px 8px;margin-top:8px}
+.reja .im{position:relative}
+.capt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.capt figure{margin:0}.capt img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:var(--alto)}
+.capt figcaption{font-size:12px;color:var(--polvo);margin-top:3px}
 </style>
 </head>
 <body>
