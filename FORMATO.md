@@ -10,7 +10,7 @@ El código es público y **nunca lleva lugares, fotos ni claves**. Los datos van
 ## Repositorio de datos
 Cada archivo tiene un solo dueño, para que el móvil y Claude no se pisen.
 
-**Escribe la app:** `envios/<id>.json` {id, creado, tipo: enlace|perfil|fotos|video, enlace, texto, nota, archivos: [{archivo, fecha?, gps?, segundo?}]} · `material/<id>/NN.jpg` · `decisiones/<lugar>.json` {lugar, decision: si|no|falta, motivo, nota, fecha} · `fuentes/<id>.json` {id, nombre, enlace, activa, creado}
+**Escribe la app:** `envios/<id>.json` {id, creado, tipo: enlace|perfil|fotos|video, enlace, texto, nota, archivos: [{archivo, fecha?, gps?, segundo?}]} · `material/<id>/NN.jpg` · `decisiones/<lugar>.json` {lugar, decision: si|no|falta, motivo, nota, fecha} · `fuentes/<id>.json` {id, tipo: perfil|publicacion|web, nombre, enlace (limpio, sin igsh ni utm), activa, creado, envio?}. Una **publicación** (una casa concreta) añadida en Fuentes crea también `envios/<id>.json` con `origen: "fuente"`, para que se analice como cualquier envío; su estado sale de `respuestas/<id>.json`
 
 **Escribe Claude:** `respuestas/<envio>.json` {envio, estado: analizando|falta|listo|repetido|descartado, texto, lugar?} · **una carpeta por lugar sospechoso, `lugares/<id>/`**, con `ficha.json`, sus capturas `NN.jpg` y un `README.md` legible (lo crea `tools/indice.py`, que también escribe el índice `lugares/README.md`, ordenado por certeza). La app sigue leyendo las fichas antiguas `lugares/<id>.json`.
 

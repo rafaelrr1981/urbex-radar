@@ -79,7 +79,18 @@ let mal = 0; const ok = (n, c) => { console.log((c ? '✓ ' : '✗ ') + n); if (
   const fi = await pg.innerText('#ficha'); ok('ficha: porcentaje, posibles, textos, capturas y carpeta', fi.includes('72 %') && fi.includes('Ponte de Lima') && fi.includes('Esta noite') && fi.includes('Capturas (3)') && (await pg.getAttribute('#ficha a[href*="/tree/"]', 'href')).endsWith('/lugares/4'));
   await pg.evaluate(() => document.querySelector('#ficha').scrollTop = 99999); await foto('8b-ficha-carpeta'); await pg.click('#ficha .x');
   await pg.click('nav [data-v=map]'); await pg.waitForTimeout(500); ok('mapa con marcas', await pg.locator('#mapa path').count() === 3); await foto('9-mapa');
-  await pg.click('nav [data-v=fue]'); await foto('10-fuentes'); await pg.click('nav [data-v=buz]'); await foto('11-buzon');
+  await pg.click('nav [data-v=fue]');
+  // Una publicación concreta en Fuentes: enlace limpio, fuente de tipo publicación y envío para analizar
+  await pg.fill('#nfuente [name=enlace]', 'https://www.instagram.com/autor.inventado/p/XYZ789/?igsh=abc&utm_source=ig'); await pg.click('#nfuente .b');
+  ok('publicación en Fuentes: se guarda limpia y se manda a analizar', await hasta(() => { const k = [...actual().keys()].filter(k => k.startsWith('fuentes/')).map(leeR).find(f => f.tipo === 'publicacion'); return k && k.enlace === 'https://www.instagram.com/p/XYZ789/' && actual().has(`envios/${k.envio}.json`) && leeR(`envios/${k.envio}.json`).origen === 'fuente'; }));
+  await pg.fill('#nfuente [name=enlace]', 'instagram.com/p/XYZ789/?igsh=otro'); await pg.click('#nfuente .b'); ok('la misma publicación no entra dos veces', await pg.waitForSelector('text=Ya está en tus fuentes').then(() => 1, () => 0));
+  await pg.fill('#nfuente [name=enlace]', 'https://www.facebook.com/grupo.urbex/posts/123456?mibextid=xyz'); await pg.click('#nfuente .b'); await pg.waitForSelector('text=Publicación añadida');
+  await pg.waitForFunction(() => !document.querySelector('#nfuente .b').disabled); await pg.fill('#nfuente [name=enlace]', 'https://www.youtube.com/@canal.inventado'); await pg.click('#nfuente .b');
+  ok('Facebook: publicación; YouTube @canal: perfil', await hasta(() => { const fs = [...actual().keys()].filter(k => k.startsWith('fuentes/')).map(leeR); return fs.some(f => f.tipo === 'publicacion' && f.enlace === 'https://www.facebook.com/grupo.urbex/posts/123456') && fs.some(f => f.tipo === 'perfil' && f.nombre === 'canal.inventado'); }));
+  const pubIg = [...actual().keys()].filter(k => k.startsWith('fuentes/')).map(leeR).find(f => f.enlace === 'https://www.instagram.com/p/XYZ789/');
+  escribe(`respuestas/${pubIg.envio}.json`, { envio: pubIg.envio, estado: 'listo', texto: 'Es la misma casa que la Quinta en carpeta.', lugar: '4' }); await pg.click('[data-a=act]');
+  ok('la publicación dice cómo va y lleva a su casa', await pg.waitForSelector('#pag >> text=Ver Quinta en carpeta').then(() => 1, () => 0)); await foto('10-fuentes');
+  await pg.click('nav [data-v=buz]'); await foto('11-buzon');
   st.cae = true; await pg.reload(); ok('sin conexión: abre con lo guardado', await pg.waitForSelector('nav button').then(() => 1, () => 0) && await pg.click('nav [data-v=cat]').then(() => 1) && await pg.locator('.reja button').count() > 0); st.cae = false;
   ok('nada se sale por los lados', await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await pg.goto('about:blank'); web.closeAllConnections(); await new Promise(r => web.close(r)); ok('sin errores de página: ' + err.join(' | '), !err.length); await nav.close(); console.log(mal ? mal + ' fallos' : 'Todo bien'); process.exit(mal ? 1 : 0);

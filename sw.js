@@ -1,5 +1,5 @@
 // Urbex radar: funciona sin conexión y recibe lo que se manda desde «Compartir» de Android. Sube la versión en cada cambio
-const C = 'urbex-radar-v3', COMPARTIDO = 'urbex-radar-compartido';
+const C = 'urbex-radar-v4', COMPARTIDO = 'urbex-radar-compartido';
 const FILES = ['./', './index.html', './app.js', './github.js', './medios.js', './base.js', './leaflet/leaflet.js', './leaflet/leaflet.css', './archivo.woff2', './icon.svg', './icon-192.png', './manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('urbex-radar-v') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));

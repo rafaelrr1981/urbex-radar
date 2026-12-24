@@ -95,6 +95,28 @@ const pintaAvance = id => { const a = avance[id], n = document.querySelector(`[d
 
 /* ---------- enlaces ---------- */
 const saca = t => { const m = String(t || '').match(/https?:\/\/[^\s<>"]+/); return m ? m[0].replace(/[).,;!?]+$/, '') : ''; };
+// Quita lo que añaden las redes al compartir (igsh, utm, fbclid…), para que el mismo enlace no se cuente dos veces
+function limpia(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|m|web)\./, '');
+    if (['instagram.com', 'facebook.com', 'youtube.com'].includes(h)) x.hostname = 'www.' + h;
+    if (h === 'instagram.com') { x.search = ''; x.hash = ''; x.pathname = x.pathname.replace(/^\/[\w.]+\/(p|reel|tv)\//, '/$1/'); }
+    else if (h === 'youtube.com' || h === 'youtu.be') { const v = x.searchParams.get('v'); x.search = v ? '?v=' + v : ''; x.hash = ''; }
+    else [...x.searchParams.keys()].filter(k => /^(utm_|fbclid|mibextid|igsh|si$|rdid|share_url)/.test(k)).forEach(k => x.searchParams.delete(k));
+    return x.href;
+  } catch { return u; }
+}
+// Una publicación concreta (una casa): Instagram /p/ o /reel/, una publicación o foto de Facebook, un vídeo de YouTube
+function esPublicacion(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|m|web)\./, ''), p = x.pathname.split('/').filter(Boolean);
+    if (h === 'instagram.com') return ['p', 'reel', 'tv'].includes(p[0]) || ['p', 'reel', 'tv'].includes(p[1]);
+    if (h === 'facebook.com' || h === 'fb.watch') return h === 'fb.watch' || ['posts', 'videos', 'photos', 'reel', 'share', 'watch', 'permalink.php', 'story.php', 'photo.php', 'photo'].some(k => p.includes(k));
+    if (h === 'youtube.com') return p[0] === 'watch' || p[0] === 'shorts';
+    if (h === 'youtu.be') return p.length === 1;
+  } catch {}
+  return false;
+}
 function clase(u) {
   try {
     const x = new URL(u), h = x.hostname.replace(/^(www|m|web)\./, ''), p = x.pathname.split('/').filter(Boolean);
@@ -142,8 +164,11 @@ const V = {
   map: () => `<div id="mapa"></div>`,
   fue() {
     const buenos = f => D.lugares.filter(l => decide(l)?.decision === 'si' && l.fuentes?.includes(f.id)).length;
-    return cab('Fuentes') + `<form id="nfuente" class="pila"><input class="campo" name="enlace" inputmode="url" autocomplete="off" placeholder="Perfil, web o blog que seguir" aria-label="Enlace de la fuente"><button class="b p">Añadir fuente</button></form><h2>Las que sigues</h2>` +
-      ([...D.fuentes].sort((a, b) => buenos(b) - buenos(a)).map(f => `<div class="fila"><div><strong>${esc(f.nombre)}</strong><small>${enlace(f.enlace, sitio(f.enlace))} · ${buenos(f) === 1 ? '1 lugar bueno' : buenos(f) + ' lugares buenos'}</small></div><button class="b" data-pausa="${esc(f.id)}">${f.activa ? 'Pausar' : 'Seguir'}</button></div>`).join('') || '<p class="tenue">Ninguna todavía.</p>');
+    const pub = D.fuentes.filter(f => f.tipo === 'publicacion').sort((a, b) => String(b.creado).localeCompare(String(a.creado))), per = D.fuentes.filter(f => f.tipo !== 'publicacion');
+    const estPub = f => { const r = D.respuestas.get(f.envio), s = RESP[r?.estado] || ['Por analizar', 'ambar'], l = r?.lugar && porId(r.lugar); return `<span class="est ${s[1]}">${s[0]}</span>${r?.texto ? `<br><small>${esc(r.texto)}</small>` : ''}${l ? `<br><button class="b" data-ficha="${esc(l.id)}" style="margin-top:6px">Ver ${esc(l.nombre)}</button>` : ''}`; };
+    return cab('Fuentes') + `<form id="nfuente" class="pila"><input class="campo" name="enlace" inputmode="url" autocomplete="off" placeholder="Perfil o publicación de Instagram, Facebook, YouTube, o una web" aria-label="Enlace de la fuente"><button class="b p">Añadir fuente</button></form><p class="tenue" style="margin-top:6px">Un perfil se revisa cada 12 horas. Una publicación (una casa concreta) se analiza en la siguiente pasada.</p>` +
+      `<h2>Publicaciones</h2>` + (pub.map(f => `<div class="fila"><div><strong>${esc(f.nombre)}</strong><small>${enlace(f.enlace, f.enlace.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</small><br>${estPub(f)}</div></div>`).join('') || '<p class="tenue">Ninguna todavía. Pega aquí el enlace de una publicación que enseñe una casa.</p>') +
+      `<h2>Perfiles y webs que sigues</h2>` + ([...per].sort((a, b) => buenos(b) - buenos(a)).map(f => `<div class="fila"><div><strong>${esc(f.nombre)}</strong><small>${enlace(f.enlace, sitio(f.enlace))} · ${buenos(f) === 1 ? '1 lugar bueno' : buenos(f) + ' lugares buenos'}</small></div><button class="b" data-pausa="${esc(f.id)}">${f.activa ? 'Pausar' : 'Seguir'}</button></div>`).join('') || '<p class="tenue">Ninguno todavía.</p>');
   },
 };
 const titulo = e => e.enlace ? (e.tipo === 'perfil' ? 'Perfil ' + nombrePerfil(e.enlace) : e.enlace.replace(/^https?:\/\/(www\.)?/, '')) : e.nota || (e.n || e.archivos?.length || 0) + ' archivos';
@@ -242,7 +267,7 @@ async function compartido() {
   const c = await caches.open('urbex-radar-compartido'), k = `./compartido/${q}/`, r = await c.match(k + 'datos'); if (!r) return;
   const d = await r.json(), arch = [];
   for (let i = 0; i < d.n; i++) { const x = await c.match(k + i); if (x) { const b = await x.blob(); arch.push(new File([b], decodeURIComponent(x.headers.get('x-nombre') || ''), { type: x.headers.get('content-type') })); } }
-  const u = web(d.url) || saca(d.texto) || saca(d.titulo), t = [d.titulo, d.texto].filter(Boolean).join('\n').replace(u, '').trim();
+  const u0 = web(d.url) || saca(d.texto) || saca(d.titulo), u = u0 && limpia(u0), t = [d.titulo, d.texto].filter(Boolean).join('\n').replace(u0, '').trim();
   vista = 'buz'; pinta();
   confirma({ enlace: u, tipo: u && clase(u), texto: t, archivos: arch, quita: async () => { for (const x of await c.keys()) if (x.url.includes(`/compartido/${q}/`)) await c.delete(x); } });
 }
@@ -294,13 +319,17 @@ document.addEventListener('submit', async e => {
   if (f.dataset.jui) { const { l, jui } = f.dataset; juzga(l, jui, e.submitter?.value, q.get('nota').trim()); return; }
   e.preventDefault();
   if (f.id === 'fclave') entra(q.get('clave'));
-  if (f.id === 'enviar') { let u = q.get('enlace').trim(); if (u && !saca(u) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)) u = 'https://' + u; u = saca(u); if (!u) return nota('Pega un enlace o elige fotos.'); confirma({ enlace: u, tipo: clase(u), archivos: [] }); }
+  if (f.id === 'enviar') { let u = q.get('enlace').trim(); if (u && !saca(u) && /^[\w-]+(\.[\w-]+)+(\/|$)/.test(u)) u = 'https://' + u; u = saca(u); if (!u) return nota('Pega un enlace o elige fotos.'); u = limpia(u); confirma({ enlace: u, tipo: clase(u), archivos: [] }); }
   if (f.id === 'conf') { const p = prep, n = q.get('nota').trim(); prep = null; hoja.close(); const c = pag.querySelector('#enviar [name=enlace]'); if (c) c.value = ''; if (p) envia(p, n); }
   if (f.id === 'nfuente') {
-    let u = q.get('enlace').trim(); if (u && !/^https?:/.test(u)) u = 'https://' + u; u = web(u); if (!u) return nota('Pega un enlace.');
-    if (D.fuentes.some(x => x.enlace === u)) return nota('Ya la sigues.');
-    const x = { id: nuevoId(), nombre: clase(u) === 'perfil' ? nombrePerfil(u) : sitio(u), enlace: u, activa: true, creado: new Date().toISOString() };
-    try { f.querySelector('.b').disabled = true; await guarda([json(`fuentes/${x.id}.json`, x)], 'Fuente ' + x.nombre); D.fuentes.push(x); f.reset(); pinta(); nota('Añadida'); } catch (y) { f.querySelector('.b').disabled = false; nota('No se guardó. ' + y.message); }
+    let u = q.get('enlace').trim(); u = saca(u) || u; if (u && !/^https?:/.test(u)) u = 'https://' + u; u = web(u); if (!u) return nota('Pega un enlace.'); u = limpia(u);
+    if (D.fuentes.some(x => x.enlace === u)) return nota('Ya está en tus fuentes.');
+    const ahora = new Date().toISOString(), pu = esPublicacion(u), id = nuevoId();
+    const x = { id, tipo: pu ? 'publicacion' : clase(u) === 'perfil' ? 'perfil' : 'web', nombre: pu ? 'Publicación de ' + sitio(u) : clase(u) === 'perfil' ? nombrePerfil(u) : sitio(u), enlace: u, activa: true, creado: ahora };
+    if (pu) x.envio = id;
+    const arch = [json(`fuentes/${id}.json`, x)];
+    if (pu) { arch.push(json(`envios/${id}.json`, { id, creado: ahora, tipo: 'enlace', enlace: u, texto: '', nota: 'Añadida desde Fuentes', origen: 'fuente', archivos: [] })); }
+    try { f.querySelector('.b').disabled = true; await guarda(arch, (pu ? 'Publicación ' : 'Fuente ') + x.nombre); D.fuentes.push(x); if (pu) D.envios.push({ id, creado: ahora, tipo: 'enlace', enlace: u, archivos: [] }); f.reset(); pinta(); nota(pu ? 'Publicación añadida: se analizará en la siguiente pasada' : 'Añadida'); } catch (y) { f.querySelector('.b').disabled = false; nota('No se guardó. ' + y.message); }
   }
 });
 // En el motivo, Intro en la nota guarda sin motivo en vez de pulsar el primero
